@@ -1,0 +1,10 @@
+{
+  "name": "open-skies",
+  "version": "1.0.0",
+  "description": "Open-world flight simulator for the browser, built on three.js with procedural terrain and aircraft.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080"
+  }
+}

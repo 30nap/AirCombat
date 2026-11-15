@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07131d">
+  <title>Open Skies</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="cloudfog"></div>
+  <div id="vignette"></div>
+  <canvas id="hud"></canvas>
+
+  <div id="loading">
+    <div class="loading-inner">
+      <h1>Open Skies</h1>
+      <p id="loading-text">Building the coastline</p>
+      <div class="loading-bar"><span id="loading-fill"></span></div>
+    </div>
+  </div>
+
+  <main id="menu" hidden>
+    <header class="masthead">
+      <h1>Open Skies</h1>
+      <p>Six aircraft, six airfields, one long coastline. Pick something and go flying.</p>
+    </header>
+
+    <nav id="strips" aria-label="Aircraft"></nav>
+
+    <section id="sheet" aria-live="polite">
+      <p class="sheet-role" id="sheet-role"></p>
+      <h2 id="sheet-name"></h2>
+      <p class="sheet-blurb" id="sheet-blurb"></p>
+      <dl id="sheet-stats"></dl>
+      <p class="sheet-facts" id="sheet-facts"></p>
+    </section>
+
+    <footer id="depart">
+      <label class="field">
+        <span>Start</span>
+        <select id="opt-start">
+          <option value="runway">On the runway</option>
+          <option value="air">Already in the air</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Airfield</span>
+        <select id="opt-airport"></select>
+      </label>
+      <label class="field">
+        <span>Time of day</span>
+        <select id="opt-time"></select>
+      </label>
+      <label class="field">
+        <span>Graphics</span>
+        <select id="opt-quality">
+          <option value="low">Fast</option>
+          <option value="medium">Balanced</option>
+          <option value="high">Detailed</option>
+        </select>
+      </label>
+      <button class="ghost" id="btn-controls" type="button">Controls</button>
+      <button class="primary" id="btn-fly" type="button">Take off</button>
+    </footer>
+  </main>
+
+  <div id="pause" class="sheet-modal" hidden>
+    <div class="modal-card">
+      <h2>Paused</h2>
+      <div class="modal-actions">
+        <button class="primary" id="btn-resume" type="button">Keep flying</button>
+        <button class="ghost" id="btn-restart" type="button">Start this flight again</button>
+        <button class="ghost" id="btn-hangar" type="button">Choose another aircraft</button>
+        <button class="ghost" id="btn-controls2" type="button">Controls</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="help" class="sheet-modal" hidden>
+    <div class="modal-card wide">
+      <h2>Controls</h2>
+      <div class="keys">
+        <dl>
+          <dt><kbd>S</kbd> <kbd>W</kbd> or <kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Pull up, push down</dd>
+          <dt><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dt><dd>Roll left, right</dd>
+          <dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Rudder; steers on the ground</dd>
+          <dt><kbd>Shift</kbd> <kbd>X</kbd></dt><dd>Throttle up, down. Past 90% lights the afterburner</dd>
+          <dt><kbd>Space</kbd> or <kbd>B</kbd></dt><dd>Wheel brakes on the ground, airbrake in flight</dd>
+        </dl>
+        <dl>
+          <dt><kbd>G</kbd></dt><dd>Landing gear</dd>
+          <dt><kbd>F</kbd></dt><dd>Flaps: up, take-off, landing</dd>
+          <dt><kbd>C</kbd></dt><dd>Next view: chase, cockpit, fly-by</dd>
+          <dt>Drag, scroll</dt><dd>Look around, zoom</dd>
+          <dt><kbd>R</kbd></dt><dd>Ring course on or off</dd>
+          <dt><kbd>N</kbd></dt><dd>Next time of day</dd>
+          <dt><kbd>M</kbd> <kbd>Esc</kbd></dt><dd>Mute, pause</dd>
+        </dl>
+      </div>
+      <p class="hint">Taking off: full throttle, hold the runway heading, ease the nose up once the speed tape passes the stall speed. A gamepad works too: left stick flies, triggers set the throttle.</p>
+      <div class="modal-actions"><button class="primary" id="btn-help-close" type="button">Close</button></div>
+    </div>
+  </div>
+
+  <div id="crash" class="sheet-modal clear" hidden>
+    <div class="modal-card">
+      <h2 id="crash-title">Aircraft lost</h2>
+      <p id="crash-reason"></p>
+      <div class="modal-actions">
+        <button class="primary" id="btn-again" type="button">Fly again</button>
+        <button class="ghost" id="btn-hangar2" type="button">Choose another aircraft</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch" hidden>
+    <div class="stick"><div class="stick-knob"></div></div>
+    <div class="thr"><div class="thr-fill"></div></div>
+    <div class="tbtns left">
+      <button data-act="yawL" type="button">Rudder L</button>
+      <button data-act="yawR" type="button">Rudder R</button>
+    </div>
+    <div class="tbtns right">
+      <button data-act="gear" type="button">Gear</button>
+      <button data-act="flaps" type="button">Flaps</button>
+      <button data-act="brake" type="button">Brake</button>
+      <button data-act="camera" type="button">View</button>
+      <button data-act="rings" type="button">Rings</button>
+      <button data-act="pause" type="button">Pause</button>
+    </div>
+  </div>
+
+  <div id="fatal" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
