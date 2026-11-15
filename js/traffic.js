@@ -110,7 +110,8 @@ export class RingCourse {
     this.active = false;
     this.next = 0;
     this.time = 0;
-    this.best = Number(localStorage.getItem('openskies.bestRing') || 0) || null;
+    this.best = null;
+    try { this.best = Number(localStorage.getItem('openskies.bestRing') || 0) || null; } catch { /* storage unavailable */ }
     this.finished = false;
     const rnd = mulberry32(2024);
     const a = airports[0];
@@ -170,7 +171,10 @@ export class RingCourse {
         if (this.next >= this.rings.length) {
           this.finished = true;
           out = 'finish';
-          if (!this.best || this.time < this.best) { this.best = this.time; localStorage.setItem('openskies.bestRing', String(this.time)); }
+          if (!this.best || this.time < this.best) {
+            this.best = this.time;
+            try { localStorage.setItem('openskies.bestRing', String(this.time)); } catch { /* storage unavailable */ }
+          }
         }
         this._paint();
       }

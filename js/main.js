@@ -159,7 +159,7 @@ function buildMenu() {
   $('opt-start').value = game.startMode;
   $('opt-start').addEventListener('change', (e) => { game.startMode = e.target.value; store.set('start', game.startMode); });
   $('opt-quality').value = qualityName;
-  $('opt-quality').addEventListener('change', (e) => { store.set('quality', e.target.value); location.search = ''; location.reload(); });
+  $('opt-quality').addEventListener('change', (e) => { store.set('quality', e.target.value); location.reload(); });
 
   $('btn-fly').addEventListener('click', () => startFlight());
   $('btn-controls').addEventListener('click', () => { $('help').hidden = false; });
