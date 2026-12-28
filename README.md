@@ -1,8 +1,30 @@
 # Open Skies
 
-An open-world flight simulator that runs in the browser. Six aircraft, six airfields, four towns and an
-endless procedurally generated coastline to fly over. No build step and no downloads at runtime:
-three.js is vendored and every model, texture and sound is generated in code.
+Fly the VF-16 Kestrel in three single-player combat missions or choose any of six aircraft for
+free flight along a procedural coastline. The game runs in a WebGL 2 browser. Three.js, menu art
+and fonts are local. Aircraft, flight scenery and sounds are generated in code.
+
+## First sortie
+
+Select **Coastal Watch** and launch. Hold **T** to steer toward the selected fighter. When its
+bracket turns green, press **K** once. Watch for the explosion before spending another missile.
+Use **Tab** to change targets. The edge arrow points toward the selected contact.
+
+- **Coastal Watch** starts with a tail chase. Two wingmen approach from the flank after the first kill.
+- **Red Horizon** puts two strike jets on course for Saddle Ridge. The clock estimates when the
+  nearest one will reach the airfield. Destroy them before the deadline, then clear the escort.
+- **Nightfall** ends with an ace over Vesper. The ace can decoy a missile and survive another hit.
+  Save missiles for the second wave or close in with the cannon.
+
+Each flight starts with four missiles and five flare salvos. A missile needs a steady lock
+between 180 m and 4.5 km. Inside 1.45 km, aim at the white lead circle and use short cannon
+bursts to avoid overheating. Hold fire too long and the barrel must cool before it fires again.
+Drop flares inside 1.9 km of an incoming missile, or bank hard to try to outturn it. Pursuit
+assist uses the same flight controls as manual flight. You still manage speed, weapons and terrain clearance.
+
+Kills earn 1,000 points each or 1,800 for the ace. A cannon finish adds 350 points.
+Completing a mission adds a time bonus and five points per percent of remaining hull.
+The browser saves your best successful score per mission when local storage is available.
 
 ## Run it
 
@@ -33,6 +55,9 @@ It can be hosted as-is on GitHub Pages or any static host.
 
 | Key | Action |
 | --- | --- |
+| `T` (hold) / `Tab` | Pursuit assist / change target |
+| `J` (hold) / `K` / `L` | Cannon / missile / flares |
+| `H` | Pause and show controls |
 | `S` / `W` or `↓` / `↑` | Pull up / push down |
 | `A` / `D` or `←` / `→` | Roll |
 | `Q` / `E` | Rudder (steers on the ground) |
@@ -42,13 +67,14 @@ It can be hosted as-is on GitHub Pages or any static host.
 | `F` | Flaps: up, take-off, landing |
 | `C` | Next view: chase, cockpit, fly-by |
 | Mouse drag / wheel | Look around / zoom |
-| `R` | Ring course on or off |
-| `N` | Next time of day |
+| `R` | Ring course on or off in free flight |
+| `N` | Next time of day in free flight |
 | `M`, `Esc` | Mute, pause |
 | `Enter` | Start the flight again |
 
-A gamepad works (left stick flies, triggers set the throttle), and phones get an on-screen stick,
-throttle slider and buttons.
+On a gamepad the left stick flies and the triggers set throttle. Hold the left bumper for pursuit
+and the right bumper for the cannon. Use D-pad up to switch targets, right for missiles and left
+for flares. Touch screens have a stick, throttle slider and action buttons.
 
 ## What is in it
 
@@ -66,12 +92,27 @@ throttle slider and buttons.
 Graphics has three settings in the menu (Fast, Balanced, Detailed). `?q=low|medium|high` on the URL
 overrides it.
 
+## Testing
+
+Run `npm test` with Node.js 22.15+ or 24+. The tests use vendored Three.js and require no
+dependency installation. They cover weapons, countermeasures, engine response, mission failure
+and simulated flights through all three missions at 20, 60 and 120 simulation updates per second.
+
+## Assets
+
+Menu art was generated for this project. The Anton and Barlow fonts are distributed under
+the SIL Open Font License. See the license files in `assets/`.
+
 ## Layout
 
 ```
 index.html          page, menu and overlays
 css/style.css       interface styling
 js/main.js          boot, game states, frame loop
+js/operations.js    mission selection and briefing
+js/combat.js        enemy aircraft, weapons, scoring and pursuit assist
+js/combatHud.js     combat instruments and targeting
+js/battlefield.js   combat effects and pooled meshes
 js/physics.js       flight dynamics
 js/camera.js        chase / cockpit / fly-by camera
 js/hud.js           canvas HUD

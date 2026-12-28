@@ -100,6 +100,21 @@ export class GameAudio {
     o.connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.05);
   }
 
+  combat(type, hostile) {
+    switch (type) {
+      case 'locked': this._tone(1150, 0.22, 0.16); break;
+      case 'launch':
+        if (hostile) { this.warn(); this._tone(730, 0.23, 0.14, 'square', 0.13); }
+        else { this._burst(1.05, 3800, 120, 0.95); this._tone(75, 0.32, 0.35); }
+        break;
+      case 'gun': this._burst(0.13, 2400, 100, 0.75); this._tone(95, 0.1, 0.33); break;
+      case 'flare': this._burst(0.62, 4200, 490, 0.68, 'bandpass'); break;
+      case 'hit': this._tone(780, 0.07, 0.15); break;
+      case 'damage': this._burst(0.9, 2900, 45, 1.25); this._tone(62, 0.45, 0.73); break;
+      case 'kill': this._burst(1.6, 870, 48, 0.9); this._tone(56, 1, 0.5); break;
+    }
+  }
+
   crash() { this._burst(2.4, 1400, 40, 1.4); this._tone(48, 1.2, 0.9); }
   touchdown(hard) { this._burst(0.35, 900, 200, 0.25 + hard * 0.5, 'bandpass'); this._tone(70, 0.25, 0.3 + hard * 0.4); }
   gear() { this._burst(0.5, 300, 120, 0.25); this._tone(90, 0.4, 0.15, 'square'); }

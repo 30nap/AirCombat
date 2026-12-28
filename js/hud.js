@@ -1,4 +1,5 @@
 // Canvas HUD: tapes, flight-path marker, pitch ladder, moving map, warnings.
+import { drawCombat } from './combatHud.js';
 import * as THREE from 'three';
 import { airports, cities } from './world/worldgen.js';
 
@@ -53,14 +54,15 @@ export class Hud {
     const b = st.body;
 
     if (st.view !== 'flyby') {
-      this._heading(ctx, w, s, font, b.heading, st);
-      this._tapes(ctx, w, h, s, font, b);
+      if (!st.mission || w > 620) this._heading(ctx, w, s, font, b.heading, st);
+      if (!st.mission || w > 620) this._tapes(ctx, w, h, s, font, b);
       if (st.view === 'cockpit') this._ladder(ctx, w, h, s, font, st);
       this._markers(ctx, w, h, s, st);
-      this._labels(ctx, s, font, st);
-      this._systems(ctx, w, h, s, font, st);
+      if (!st.mission) this._labels(ctx, s, font, st);
+      if (!st.mission || (!st.touch && w > 620)) this._systems(ctx, w, h, s, font, st);
       this._map(ctx, w, h, s, font, st);
     }
+    if (st.mission) drawCombat(this, st);
     this._warnings(ctx, w, h, s, font, st);
     this._rings(ctx, w, h, s, font, st);
 
@@ -276,7 +278,7 @@ export class Hud {
 
   _map(ctx, w, h, s, font, st) {
     const R = (st.touch ? 58 : 78) * s, cx = w - R - 26 * s, cy = st.touch ? R + 22 * s : h - R - 34 * s;
-    const range = 14000, k = R / range;
+    const range = st.mission ? 6000 : 14000, k = R / range;
     const b = st.body, hd = b.heading;
     ctx.save();
     ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
@@ -304,7 +306,20 @@ export class Hud {
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     }
     ctx.lineWidth = 1.6 * s;
-    if (st.traffic) for (const f of st.traffic) {
+    if (st.mission) {
+      ctx.strokeStyle = '#c1f9ff55';
+      ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx+R,cy);
+      ctx.moveTo(cx,cy-R); ctx.lineTo(cx,cy+R); ctx.stroke();
+      for (const e of st.mission.enemies) {
+        const [x,y] = tr(e.pos.x,e.pos.z);
+        ctx.fillStyle = '#ff6045';
+        ctx.beginPath(); ctx.arc(x,y,4*s,0,7); ctx.fill();
+        if (e === st.mission.target) {
+          ctx.strokeStyle = '#ffdc7f';
+          ctx.strokeRect(x-7*s,y-7*s,14*s,14*s);
+        }
+      }
+    } else if (st.traffic) for (const f of st.traffic) {
       const [x, y] = tr(f.pos.x, f.pos.z);
       ctx.fillStyle = this.color;
       ctx.beginPath(); ctx.moveTo(x, y - 4 * s); ctx.lineTo(x + 4 * s, y); ctx.lineTo(x, y + 4 * s); ctx.lineTo(x - 4 * s, y); ctx.fill();
@@ -321,6 +336,7 @@ export class Hud {
     font(12, 700); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('N', cx + Math.sin(-hd) * (R + 10 * s), cy - Math.cos(-hd) * (R + 10 * s));
     ctx.textBaseline = 'alphabetic';
+    if (st.mission) return;
     // nearest airport read-out
     let best = null, bd = Infinity;
     for (const a of airports) { const d = Math.hypot(a.x - b.pos.x, a.z - b.pos.z); if (d < bd) { bd = d; best = a; } }
@@ -341,7 +357,7 @@ export class Hud {
     if (!b.onGround && sink > 8 && b.agl / Math.max(sink, 1) < 6 && b.agl > 2) list.push('Pull up');
     if (!b.spec.fixedGear && !b.onGround && b.gearPos < 0.5 && b.agl < 150 && b.ias < b.spec.vRef * 0.8 && sink > 0) list.push('Gear is up');
     if (!b.onGround && b.gearPos > 0.5 && !b.spec.fixedGear && b.ias * KT > 320) list.push('Gear down at high speed');
-    this.warning = list.length > 0;
+    this.warning = list.length > 0 || !!st.mission?.incoming;
     if (!list.length) return;
     const blink = Math.floor(performance.now() / 280) % 2 === 0;
     ctx.textAlign = 'center';

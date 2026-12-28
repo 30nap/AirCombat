@@ -15,11 +15,11 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
-body { touch-action: none; user-select: none; -webkit-user-select: none; }
+body { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 [hidden] { display: none !important; }
 
 #gl, #hud, #cloudfog, #vignette { position: fixed; inset: 0; width: 100%; height: 100%; }
-#gl { display: block; }
+#gl { display: block; touch-action: none; }
 #hud, #cloudfog, #vignette { pointer-events: none; }
 #cloudfog { background: #dfe6ec; opacity: 0; }
 #vignette { background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 6, 14, 0.42) 100%); }
@@ -39,10 +39,7 @@ button { cursor: pointer; }
 .loading-bar span { display: block; height: 100%; width: 0; background: var(--amber); transition: width 0.25s; }
 
 /* ---------- menu ---------- */
-#menu { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(280px, 340px) 1fr minmax(260px, 330px); grid-template-rows: auto 1fr auto; grid-template-areas: "mast mast mast" "strips . sheet" "depart depart depart"; gap: 18px; padding: clamp(14px, 2.4vw, 30px); z-index: 20; background: linear-gradient(90deg, rgba(4, 12, 20, 0.5), rgba(4, 12, 20, 0) 34%, rgba(4, 12, 20, 0) 66%, rgba(4, 12, 20, 0.5)); }
-.masthead { grid-area: mast; display: flex; align-items: baseline; gap: 22px; flex-wrap: wrap; }
-.masthead h1 { font-size: clamp(40px, 5.4vw, 76px); font-weight: 700; font-stretch: 75%; letter-spacing: -0.025em; line-height: 0.9; text-shadow: 0 2px 24px rgba(0, 10, 20, 0.5); }
-.masthead p { color: var(--text); opacity: 0.86; font-size: clamp(15px, 1.3vw, 18px); max-width: 44ch; text-shadow: 0 1px 10px rgba(0, 10, 20, 0.7); }
+#hangar { display: grid; min-height: 0; grid-template-columns: minmax(280px, 340px) 1fr minmax(260px, 330px); grid-template-rows: 1fr auto; grid-template-areas: "strips . sheet" "depart depart depart"; gap: 18px; padding: clamp(14px, 2.4vw, 30px); z-index: 20; background: linear-gradient(90deg, rgba(4, 12, 20, 0.5), rgba(4, 12, 20, 0) 34%, rgba(4, 12, 20, 0) 66%, rgba(4, 12, 20, 0.5)); }
 
 /* flight strips: paper slips in coloured holders, amber for military, blue for civil */
 #strips { grid-area: strips; display: flex; flex-direction: column; gap: 7px; align-self: center; overflow-y: auto; max-height: 100%; padding: 4px 16px 4px 0; scrollbar-width: none; }
@@ -79,7 +76,6 @@ button.primary { background: var(--amber); color: #1b1300; }
 button.primary:hover { background: #ffd070; }
 button.ghost { background: transparent; border-color: var(--line); color: var(--text); }
 button.ghost:hover { background: rgba(234, 246, 255, 0.08); }
-#btn-controls { margin-left: auto; }
 #btn-fly { padding: 13px 34px; font-size: 20px; font-weight: 700; }
 
 /* ---------- modals ---------- */
@@ -98,7 +94,7 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: cent
 .hint { font-size: 14.5px !important; }
 
 /* ---------- touch controls ---------- */
-#touch { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+#touch { touch-action: none; position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 #touch > * { pointer-events: auto; position: absolute; }
 .stick { left: max(18px, env(safe-area-inset-left)); bottom: 84px; width: 132px; height: 132px; border-radius: 50%; background: rgba(7, 19, 29, 0.35); border: 1.5px solid rgba(234, 246, 255, 0.4); display: grid; place-items: center; }
 .stick-knob { width: 54px; height: 54px; border-radius: 50%; background: rgba(234, 246, 255, 0.75); }
@@ -114,10 +110,8 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: cent
 
 /* ---------- small screens ---------- */
 @media (max-width: 900px), (max-height: 560px) {
-  #menu { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: linear-gradient(rgba(4, 12, 20, 0.55), rgba(4, 12, 20, 0.1) 40%, rgba(4, 12, 20, 0.55)); }
-  #menu > * { flex: none; }
-  .masthead h1 { font-size: 34px; }
-  .masthead p { display: none; }
+  #hangar { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: linear-gradient(rgba(4, 12, 20, 0.55), rgba(4, 12, 20, 0.1) 40%, rgba(4, 12, 20, 0.55)); }
+  #hangar > * { flex: none; }
   #strips { flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding: 6px 4px 10px; align-self: stretch; }
   .strip { flex: 0 0 236px; }
   .strip:hover, .strip[aria-pressed="true"] { transform: translateY(-3px); }
@@ -128,7 +122,6 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: cent
   #depart { padding: 10px; gap: 8px; position: sticky; bottom: 0; }
   .field select { min-width: 0; width: 100%; }
   .field { flex: 1 1 120px; }
-  #btn-controls { margin-left: 0; }
   #btn-fly { flex: 1 1 160px; padding: 11px 20px; }
   .keys { grid-template-columns: 1fr; }
 }
@@ -141,4 +134,119 @@ kbd { display: inline-block; min-width: 24px; padding: 2px 6px; text-align: cent
 }
 @media (prefers-reduced-motion: reduce) {
   .strip, #sheet-stats dd i, #loading { transition: none; }
+}
+
+/* Operations desk */
+@font-face { font-family: Anton; src: url(../assets/anton.ttf); }
+@font-face { font-family: Barlow; font-weight: 400 599; src: url(../assets/barlow.ttf); }
+@font-face { font-family: Barlow; font-weight: 600 900; src: url(../assets/barlow-bold.ttf); }
+:root { --font: Barlow, sans-serif; --orange: #fc5422; --navy: #101e2b; }
+#menu { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: auto 1fr; --pad: clamp(24px, 5vw, 110px); touch-action: pan-y; }
+.masthead { display: flex; padding: 0 var(--pad); height: clamp(64px, 9.5vh, 98px); align-items: center; justify-content: space-between; background: #f4f4f1; color: var(--navy); z-index: 2; }
+.masthead h1 { font-size: clamp(21px, 1.85vw, 34px); font-weight: 800; font-style: italic; letter-spacing: -.03em; display: flex; align-items: center; gap: .45em; text-transform: uppercase; }
+.masthead h1 svg { width: 2.15em; fill: currentColor; }
+.masthead nav, .tools { display: flex; align-items: stretch; height: 100%; gap: clamp(20px, 3.2vw, 66px); }
+.masthead nav { position: absolute; left: 50%; transform: translateX(-50%); height: inherit; }
+.masthead button { background: none; border: 0; padding: 0; font-size: 15px; font-weight: 700; position: relative; }
+.masthead button:hover { color: #da4218; }
+.masthead nav button { text-transform: uppercase; letter-spacing: .07em; color: #57616a; white-space: nowrap; }
+.masthead nav button[aria-pressed=true] { color: var(--navy); }
+.masthead nav button[aria-pressed=true]::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: var(--orange); }
+.tools { gap: 24px; }
+.tools button { display: flex; align-items: center; gap: 10px; }
+.tools svg, #btn-launch svg { fill: none; width: 22px; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; }
+.tools span { padding-right: 21px; border-right: 1px solid #bec3c5; }
+.sound-off, [aria-pressed=true] .sound-on { display: none; }
+[aria-pressed=true] .sound-off { display: block; }
+#operations { display: grid; grid-template-rows: 1fr auto; padding: 0 var(--pad) 4.5vh; overflow-y: auto; position: relative; color: var(--navy);
+  background: linear-gradient(0deg,#061522e8,transparent 32%),linear-gradient(90deg,#f6f1e9ab,#f8f6f100 43%),url(../assets/kestrel.webp) center top / 100% auto no-repeat, #132734; }
+#briefing { align-self: center; padding: 4vh 0; max-width: 31vw; }
+.eyebrow, .rail-title, .level, #missions-list small { font-size: clamp(12px, 1vw, 18px); font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+.eyebrow { display: flex; gap: 14px; align-items: center; white-space: pre; }
+.eyebrow::before { content: ''; background: var(--orange); width: 38px; height: 4px; transform: skew(-25deg); }
+#briefing h2 { font: 400 min(7.7vw, 12.1vh)/.997 Anton,sans-serif; text-transform: uppercase; letter-spacing: -.016em; transform: skew(-8deg); margin: .2em 0; width: min-content; }
+#mission-brief { font-size: clamp(16px,1.29vw,25px); line-height: 1.42; max-width: 20em; }
+#btn-launch { margin-top: 3.4vh; display: flex; align-items: center; justify-content: space-between; gap: 3vw; padding: 0 1.65em; height: clamp(52px,7.5vh,80px); background: var(--orange); color: white; border: none; clip-path: polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%); font-size: clamp(15px,1.26vw,24px); font-weight: 800; text-transform: uppercase; letter-spacing: .065em; transition: background .2s, transform .2s; }
+#btn-launch svg { stroke-width: 3; width: 1.45em; }
+#btn-launch:hover, #btn-launch:focus-visible { background: #df3909; transform: translateX(4px); }
+#missions { color: white; }
+.rail-title { display: flex; align-items: center; gap: 18px; text-shadow: 0 1px 5px #071523; margin-bottom: 1.8vh; }
+.rail-title span { flex: 1; background: #ffffff60; height: 1px; }
+.rail-title b { white-space: pre; }
+#missions-list { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5vw; }
+#missions-list button { background: #142535; position: relative; isolation: isolate; overflow: hidden; border: 0; text-align: left; height: clamp(106px, 16.8vh, 14vw); display: flex; flex-direction: column; justify-content: end; padding: clamp(15px, 1.45vw, 34px); text-shadow: 0 1px 5px #03101a; }
+#missions-list button::before, #missions-list button::after { content: ''; position: absolute; inset: 0; z-index: -1; }
+#missions-list button::before { background: url(../assets/operations.webp) center 0 / 100% 302% no-repeat; transition: transform .35s; }
+#missions-list button:nth-child(2)::before { background-position: center 50%; }
+#missions-list button:nth-child(3)::before { background-position: center 100%; }
+#missions-list button::after { background: linear-gradient(30deg,#021323ee,transparent 80%),linear-gradient(0deg,#0714236b,transparent); border: 1px solid #ffffff50; }
+#missions-list button:hover::before { transform: scale(1.055); }
+#missions-list [aria-pressed=true]::after { border: 3px solid var(--orange); }
+.number { position: absolute; top: 0; left: 0; font-size: 15px; font-weight: 700; padding: 5px 17px 6px 12px; background: #071523ba; clip-path: polygon(0 0,100% 0,80% 100%,0 100%); }
+[aria-pressed=true] .number { background: var(--orange); text-shadow: none; }
+#missions-list strong { font-size: clamp(20px,1.85vw,36px); letter-spacing: .015em; text-transform: uppercase; font-style: italic; }
+#missions-list small { position: absolute; top: 12px; right: 15px; }
+.level { font-size: clamp(10px,.8vw,15px); display: flex; gap: 3px; align-items: center; margin-top: .5em; }
+.level i { display: inline-block; background: white; width: 5px; height: 10px; transform: skew(-18deg); }
+.level i:last-child { margin-right: 7px; }
+#missions-list button:first-child i:nth-child(n+2), #missions-list button:nth-child(2) i:last-child { opacity: .35; }
+#settings .field { margin-top: 20px; }
+#hangar, .sheet-modal, .modal-card { touch-action: pan-y; }
+#strips { touch-action: pan-x; }
+.modal-card { max-height: 95vh; overflow-y: auto; }
+button.primary, .loading-bar span { color: white; background: var(--orange); }
+button.primary:hover { background: #db390b; }
+#touch:not(.combat) .weapons, .combat :is([data-act=gear],[data-act=rings],[data-act=flaps]) { display: none; }
+.tbtns.weapons { right: 16px; bottom: 36px; width: 208px; justify-content: flex-end; }
+.weapons button { background: #112539ce; }
+.weapons [data-act=missile] { background: #cb431bdb; }
+@media (min-aspect-ratio: 2/1) {
+  #operations { background-size: auto,auto,100% 100%,auto; }
+}
+@media (max-aspect-ratio: 3/2) {
+  #operations { background-size: auto,auto,auto 100%,auto; background-position: center,center,40% top,center; }
+  #briefing { max-width: 38vw; }
+  #mission-brief { max-width: 29vw; }
+}
+@media (max-width: 850px) {
+  .masthead nav { gap: 18px; }
+  .masthead nav button { font-size: 13px; }
+  .tools { gap: 15px; }
+  .tools span { display: none; }
+  .tools svg { width: 19px; }
+  #missions-list button { padding: 12px; }
+  #missions-list strong { font-size: 17px; }
+}
+@media (max-width: 650px), (max-aspect-ratio: 1/1) {
+  #menu { --pad: 5vw; }
+  .masthead { display: grid; height: 94px; grid-template-columns: auto auto; grid-template-rows: 54px 40px; }
+  .masthead nav { position: static; transform: none; grid-area: 2/1/3/3; height: 100%; gap: 30px; }
+  #operations { background: linear-gradient(0deg,#081b2d 52%,transparent 70%),url(../assets/kestrel.webp) 81% top / auto 48% no-repeat,#102539; color: white; }
+  #briefing { max-width: 100%; padding: 26vh 0 3.5vh; text-shadow: 0 1px 5px #112534; }
+  #briefing h2 { font-size: clamp(40px,10.8vw,78px); width: auto; margin: .3em 0; }
+  #mission-brief { max-width: 24em; }
+  #btn-launch { margin-top: 2.2vh; width: 100%; }
+  #missions-list button { height: 106px; padding: 10px 7px; }
+  #missions-list button::before { background-size: auto 302%; }
+  #missions-list strong { font-size: clamp(12px,3.55vw,20px); line-height: 1; }
+  #missions-list small { display: none; }
+  .level { font-size: 9px; letter-spacing: .04em; }
+  .level i { width: 3px; }
+  .level i:last-child { margin-right: 2px; }
+  .number { font-size: 12px; padding: 4px 13px 4px 8px; }
+}
+@media (max-height: 560px) and (min-width: 651px) {
+  .masthead { height: 46px; }
+  #briefing { max-width: 37vw; }
+  #briefing h2 { font-size: 9vh; width: auto; }
+  #mission-brief { font-size: 13px; }
+  #btn-launch { height: 39px; font-size: 13px; }
+  .tbtns.weapons { bottom: 104px; right: 68px; width: 150px; }
+}
+#gl { filter: contrast(1.13) saturate(1.16); }
+@media (max-width: 430px) {
+  #touch.combat .stick { bottom: 36px; width: 110px; height: 110px; }
+  #touch.combat .tbtns.left { bottom: 162px; width: 90px; }
+  #touch.combat .tbtns.weapons { width: 175px; right: 10px; }
+  #touch.combat button { padding: 9px 7px; }
 }

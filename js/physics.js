@@ -40,6 +40,7 @@ export class FlightBody {
     this.vel = new THREE.Vector3();
     this.omega = new THREE.Vector3(); // body rates: x pitch-up, y yaw-left, z roll-left
     this.throttle = 0;
+    this.spool = 0;
     this.gearDown = true;
     this.gearPos = 1;
     this.flaps = 0;
@@ -69,6 +70,9 @@ export class FlightBody {
     this.pos.copy(pos);
     _eul.set(pitch, -heading, 0, 'YXZ');
     this.quat.setFromEuler(_eul);
+    this.speed = speed;
+    this.groundY = Math.max(0, heightAt(pos.x, pos.z));
+    this.agl = pos.y - this.groundY - this.info.gearH;
     this.vel.set(0, 0, -1).applyQuaternion(this.quat).multiplyScalar(speed);
     this.omega.set(0, 0, 0);
     this.crashed = false;
@@ -99,6 +103,9 @@ export class FlightBody {
     // --- slow systems
     this.throttle = THREE.MathUtils.clamp(this.throttle + c.throttleRate * dt * 0.55, 0, 1);
     if (c.throttleSet !== undefined && c.throttleSet !== null) this.throttle = c.throttleSet;
+    // A cold turbine takes longer to respond than one already near military power.
+    const response = s.type === 'prop' ? 12 : this.throttle < this.spool ? 2.4 : 1.15 + 2.2 * this.spool;
+    this.spool += (this.throttle - this.spool) * (1 - Math.exp(-response * dt));
     const gearTarget = s.fixedGear ? 1 : this.gearDown ? 1 : 0;
     this.gearPos += THREE.MathUtils.clamp(gearTarget - this.gearPos, -dt / 2.2, dt / 2.2);
     this.flapPos += THREE.MathUtils.clamp(this.flaps / 2 - this.flapPos, -dt / 2.5, dt / 2.5);
@@ -140,12 +147,12 @@ export class FlightBody {
     let thrust = 0, ab = 0;
     const dens = Math.pow(rho / RHO0, 0.7);
     if (s.type === 'jet') {
-      const dry = Math.min(this.throttle / 0.9, 1);
-      ab = s.abThrust ? THREE.MathUtils.clamp((this.throttle - 0.9) / 0.1, 0, 1) : 0;
-      const t0 = s.abThrust ? s.thrust * dry + (s.abThrust - s.thrust) * ab : s.thrust * this.throttle;
+      const dry = Math.min(this.spool / 0.9, 1);
+      ab = s.abThrust ? THREE.MathUtils.clamp((this.spool - 0.9) / 0.1, 0, 1) : 0;
+      const t0 = s.abThrust ? s.thrust * dry + (s.abThrust - s.thrust) * ab : s.thrust * this.spool;
       thrust = t0 * dens * Math.max(0.25, 1 - speed * s.lapse);
     } else {
-      thrust = Math.min((s.power * s.propEff) / Math.max(speed, 15), s.staticThrust) * this.throttle * dens;
+      thrust = Math.min((s.power * s.propEff) / Math.max(speed, 15), s.staticThrust) * this.spool * dens;
     }
     this.ab += (ab - this.ab) * Math.min(1, dt * 6);
 
