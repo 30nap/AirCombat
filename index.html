@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#07131d">
-  <title>Open Skies</title>
+  <title>Open Skies | Air Combat</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/style.css">
   <script type="importmap">
     { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
@@ -26,10 +27,30 @@
 
   <main id="menu" hidden>
     <header class="masthead">
-      <h1>Open Skies</h1>
-      <p>Six aircraft, six airfields, one long coastline. Pick something and go flying.</p>
+      <h1><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M0 5h23l-4 7H7zm11 11h7l-4 7zM64 5H41l4 7h12zM53 16h-7l4 7z"/><path fill="#f45320" d="M32 0 51 35 32 25 13 35z"/><path d="m32 30 9 5-9 5-9-5z"/></svg>Open Skies</h1>
+      <nav aria-label="Game mode">
+        <button id="mode-ops" aria-pressed="true">Missions</button>
+        <button id="mode-free" aria-pressed="false">Free flight</button>
+      </nav>
+      <div class="tools">
+        <button id="btn-controls" title="Controls" aria-label="Controls"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg><span>Controls</span></button>
+        <button id="btn-sound" title="Mute sound" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="sound-on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="sound-off" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+        <button id="btn-settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.3 2 3.6L20 10v4l1 1.7-2 3.6-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.6L4 14v-4L3 8.3l2-3.6L7 5z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+      </div>
     </header>
-
+    <section id="operations">
+      <div id="briefing" aria-live="polite">
+        <div class="eyebrow" id="mission-type"></div>
+        <h2 id="mission-name"></h2>
+        <p id="mission-brief"></p>
+        <button id="btn-launch">Launch mission <svg viewBox="0 0 26 20"><path d="m2 2 8 8-8 8M12 2l8 8-8 8"/></svg></button>
+      </div>
+      <div id="missions">
+        <div class="rail-title">Mission select <span></span><b id="mission-index"></b></div>
+        <nav id="missions-list" aria-label="Mission select"></nav>
+      </div>
+    </section>
+    <div id="hangar" hidden>
     <nav id="strips" aria-label="Aircraft"></nav>
 
     <section id="sheet" aria-live="polite">
@@ -56,6 +77,15 @@
         <span>Time of day</span>
         <select id="opt-time"></select>
       </label>
+      <button class="primary" id="btn-fly" type="button">Take off</button>
+    </footer>
+    </div>
+  </main>
+
+  <div id="settings" class="sheet-modal" hidden>
+    <div class="modal-card">
+      <h2>Settings</h2>
+      <p>Changing graphics reloads the game.</p>
       <label class="field">
         <span>Graphics</span>
         <select id="opt-quality">
@@ -64,10 +94,9 @@
           <option value="high">Detailed</option>
         </select>
       </label>
-      <button class="ghost" id="btn-controls" type="button">Controls</button>
-      <button class="primary" id="btn-fly" type="button">Take off</button>
-    </footer>
-  </main>
+      <div class="modal-actions"><button class="primary" id="btn-settings-close">Done</button></div>
+    </div>
+  </div>
 
   <div id="pause" class="sheet-modal" hidden>
     <div class="modal-card">
@@ -75,7 +104,7 @@
       <div class="modal-actions">
         <button class="primary" id="btn-resume" type="button">Keep flying</button>
         <button class="ghost" id="btn-restart" type="button">Start this flight again</button>
-        <button class="ghost" id="btn-hangar" type="button">Choose another aircraft</button>
+        <button class="ghost" id="btn-hangar" type="button">Return to menu</button>
         <button class="ghost" id="btn-controls2" type="button">Controls</button>
       </div>
     </div>
@@ -102,7 +131,21 @@
           <dt><kbd>M</kbd> <kbd>Esc</kbd></dt><dd>Mute, pause</dd>
         </dl>
       </div>
-      <p class="hint">Taking off: full throttle, hold the runway heading, ease the nose up once the speed tape passes the stall speed. A gamepad works too: left stick flies, triggers set the throttle.</p>
+      <p><strong>Combat</strong></p>
+      <div class="keys">
+        <dl>
+          <dt><kbd>T</kbd> hold</dt><dd>Assist pursuit</dd>
+          <dt><kbd>Tab</kbd></dt><dd>Cycle targets</dd>
+          <dt><kbd>J</kbd> hold</dt><dd>Fire cannon in short bursts</dd>
+        </dl>
+        <dl>
+          <dt><kbd>K</kbd></dt><dd>Fire missile on green lock</dd>
+          <dt><kbd>L</kbd></dt><dd>Release flares inside 1.9 km</dd>
+          <dt><kbd>H</kbd></dt><dd>Pause for controls</dd>
+        </dl>
+      </div>
+      <p class="hint">Gamepad bumpers track and fire the cannon. D-pad up cycles targets, right fires a missile and left drops flares.</p>
+      <p class="hint">For takeoff, use full throttle, hold the runway heading, ease the nose up once the speed tape passes the stall speed. The left stick flies and triggers set the throttle.</p>
       <div class="modal-actions"><button class="primary" id="btn-help-close" type="button">Close</button></div>
     </div>
   </div>
@@ -111,9 +154,11 @@
     <div class="modal-card">
       <h2 id="crash-title">Aircraft lost</h2>
       <p id="crash-reason"></p>
+      <p id="debrief"></p>
       <div class="modal-actions">
-        <button class="primary" id="btn-again" type="button">Fly again</button>
-        <button class="ghost" id="btn-hangar2" type="button">Choose another aircraft</button>
+        <button class="primary" id="btn-next" hidden>Next mission</button>
+        <button class="ghost" id="btn-again" type="button">Fly again</button>
+        <button class="ghost" id="btn-hangar2" type="button">Return to menu</button>
       </div>
     </div>
   </div>
@@ -124,6 +169,13 @@
     <div class="tbtns left">
       <button data-act="yawL" type="button">Rudder L</button>
       <button data-act="yawR" type="button">Rudder R</button>
+    </div>
+    <div class="tbtns weapons">
+      <button data-act="track">Track</button>
+      <button data-act="cycle">Target</button>
+      <button data-act="gun">Gun</button>
+      <button data-act="missile">Missile</button>
+      <button data-act="flare">Flare</button>
     </div>
     <div class="tbtns right">
       <button data-act="gear" type="button">Gear</button>

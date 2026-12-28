@@ -18,6 +18,9 @@ import { Traffic, RingCourse } from './traffic.js';
 import { Input } from './input.js';
 import { CameraRig } from './camera.js';
 import { Hud } from './hud.js';
+import { Sortie, MISSIONS } from './combat.js';
+import { Battlefield } from './battlefield.js';
+import { setupOperations } from './operations.js';
 import { GameAudio } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,7 +39,8 @@ const qualityName = QUALITY[params.get('q')] ? params.get('q') : QUALITY[store.g
 const Q = QUALITY[qualityName];
 
 const game = {
-  state: 'loading', // loading | menu | flying | paused | crashed
+  state: 'loading', // loading | menu | flying | paused | crashed | debrief
+  combat: true, operation: 0, mission: null, models: new Map(),
   selected: byId[store.get('aircraft', 'kestrel')] ? store.get('aircraft', 'kestrel') : 'kestrel',
   startMode: store.get('start', 'runway'),
   airport: 0,
@@ -44,6 +48,7 @@ const game = {
   time: 0, airborne: 0, landed: false, menuAngle: 0.6,
 };
 
+let battlefield, refreshBriefing;
 let renderer, scene, camera, composer, bloom, sky, terrain, water, clouds, scenery, effects, traffic, rings, hud, input, rig, audio;
 
 function fatal(msg) {
@@ -91,11 +96,6 @@ async function boot() {
   traffic = new Traffic(scene, effects);
   rings = new RingCourse(scene);
 
-  await progress(0.55, 'Planting forests');
-  const a = airports[0];
-  camera.position.set(a.x, a.alt + 30, a.z);
-  terrain.update(camera.position, Infinity);
-
   await progress(0.85, 'Rolling aircraft out');
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q.msaa });
   composer = new EffectComposer(renderer, rt);
@@ -113,6 +113,9 @@ async function boot() {
   audio.muted = store.get('muted', '0') === '1';
   if (matchMedia('(pointer: coarse)').matches) { input.bindTouch($('touch')); game.touch = true; }
 
+  battlefield = new Battlefield(scene, effects, audio);
+  refreshBriefing = setupOperations(game, store, startFlight, toggleSound, () => audio.click());
+  updateSoundButton();
   buildMenu();
   selectAircraft(game.selected);
   onResize();
@@ -136,6 +139,20 @@ function onResize() {
 }
 
 // ------------------------------------------------------------------ menu
+function updateSoundButton() {
+  const button = $('btn-sound');
+  button.setAttribute('aria-pressed', audio.muted);
+  button.title = audio.muted ? 'Enable sound' : 'Mute sound';
+  button.setAttribute('aria-label', button.title);
+}
+
+function toggleSound() {
+  audio.setMuted(!audio.muted);
+  store.set('muted', audio.muted ? '1' : '0');
+  updateSoundButton();
+  if (game.state === 'flying') hud.toast(audio.muted ? 'Sound off' : 'Sound on', '', 1.5);
+}
+
 function buildMenu() {
   const strips = $('strips');
   for (const spec of AIRCRAFT) {
@@ -159,7 +176,10 @@ function buildMenu() {
   $('opt-start').value = game.startMode;
   $('opt-start').addEventListener('change', (e) => { game.startMode = e.target.value; store.set('start', game.startMode); });
   $('opt-quality').value = qualityName;
-  $('opt-quality').addEventListener('change', (e) => { store.set('quality', e.target.value); location.reload(); });
+  $('opt-quality').addEventListener('change', (e) => { store.set('quality', e.target.value);
+    const url = new URL(location.href);
+    url.searchParams.delete('q');
+    location.replace(url); });
 
   $('btn-fly').addEventListener('click', () => startFlight());
   $('btn-controls').addEventListener('click', () => { $('help').hidden = false; });
@@ -177,9 +197,9 @@ function clearTrails() {
   game.trails = [];
 }
 
-function selectAircraft(id) {
+function selectAircraft(id, remember = true) {
   game.selected = id;
-  store.set('aircraft', id);
+  if (remember) store.set('aircraft', id);
   const spec = byId[id];
   for (const b of $('strips').children) b.setAttribute('aria-pressed', b.dataset.id === id ? 'true' : 'false');
   $('sheet').className = spec.category;
@@ -194,7 +214,9 @@ function selectAircraft(id) {
 
   if (game.model) { scene.remove(game.model.group); }
   clearTrails();
-  game.model = buildAircraft(id);
+  if (!game.models.has(id)) game.models.set(id, buildAircraft(id));
+  game.model = game.models.get(id);
+  for (const m of game.model.parts.missiles) m.visible = true;
   scene.add(game.model.group);
   const info = game.model.info;
   for (const tip of info.wingtips) game.trails.push({ trail: effects.addTrail({ max: 70, width: 0.1, grow: 0.55, life: 1.3, opacity: 0.38, minDist: 1.5 }), local: tip, kind: 'tip' });
@@ -220,23 +242,46 @@ function parkModel() {
 
 function showMenu() {
   game.state = 'menu';
+  battlefield.clear();
+  if (game.mission) {
+    game.mission = null;
+    selectAircraft(game.freeAircraft, false);
+    sky.setTime(Number($('opt-time').value), true);
+  }
+  refreshBriefing();
+  $('help').hidden = true;
   $('menu').hidden = false;
   $('pause').hidden = true; $('crash').hidden = true; $('touch').hidden = true;
   input.enabled = false;
   rings.stop();
   clearTrailPoints();
   parkModel();
-  terrain.update(game.model.group.position, Infinity);
+  if (!game.combat) terrain.update(game.model.group.position, Infinity);
   audio.update({ throttle: 0, ab: 0, speed: 0, rpm: 0, external: true, paused: true });
 }
 
 function clearTrailPoints() { for (const t of game.trails) t.trail.clear(); }
 
 function startFlight() {
+  battlefield.clear();
+  if (game.combat) {
+    if (!game.mission) game.freeAircraft = game.selected;
+    selectAircraft('kestrel', false);
+    sky.setTime(MISSIONS[game.operation].time, true);
+  }
+  $('touch').classList.toggle('combat', game.combat);
+  $('btn-next').hidden = true;
+  $('debrief').textContent = '';
+  $('crash-title').textContent = 'Aircraft lost';
+  hud.msgT = 0;
+  warnTimer = 0;
+  hud.warning = false;
   const spec = byId[game.selected], info = game.model.info;
   const sp = spawnPoint();
   const body = (game.body = new FlightBody(spec, info));
-  if (game.startMode === 'air') {
+  if (game.combat) {
+    game.mission = new Sortie(game.operation, body, (event, entity) => battlefield.event(event, entity, camera, game.mission));
+  } else if (game.startMode === 'air') {
     const back = 3500;
     const x = sp.a.x - sp.a.cos * back, z = sp.a.z - sp.a.sin * back;
     const y = Math.max(sp.a.alt + 900, heightAt(x, z) + 600);
@@ -250,6 +295,7 @@ function startFlight() {
     body.gearDown = true; body.gearPos = 1;
     body.onGround = true;
   }
+  body.spool = body.throttle;
   game.model.group.visible = true;
   game.state = 'flying';
   game.airborne = 0; game.landed = false; game.stopToast = false;
@@ -261,12 +307,15 @@ function startFlight() {
   input.pitch = input.roll = input.yaw = 0;
   rig.view = 'chase';
   rig.snap(body);
+  rig.snapFov = true;
   clearTrailPoints();
   rings.stop();
+  if (terrain.pending) terrain.update(body.pos, Infinity);
   terrain.update(body.pos, Infinity);
   audio.start(spec.type);
   audio.setMuted(audio.muted);
-  hud.toast(game.startMode === 'air' ? `${sp.a.name} is behind you` : `${sp.a.name}, runway ${String(Math.round(((sp.heading * 180) / Math.PI) / 10) || 36).padStart(2, '0')}`,
+  if (game.combat) return;
+  hud.toast(game.startMode === 'air' ? `${sp.a.name} ahead` : `${sp.a.name}, runway ${String(Math.round(body.heading * 18 / Math.PI) || 36).padStart(2, '0')}`,
     game.touch ? (game.startMode === 'air' ? 'Rings starts the ring course, View changes the camera' : 'Slide the throttle up, then ease the stick back')
       : game.startMode === 'air' ? 'Press R for the ring course, C to change view' : 'Hold Shift for full throttle, then ease back on S', 6);
 }
@@ -274,6 +323,20 @@ function startFlight() {
 function setPaused(p) {
   if (p && game.state === 'flying') { game.state = 'paused'; $('pause').hidden = false; }
   else if (!p && game.state === 'paused') { game.state = 'flying'; $('pause').hidden = true; $('help').hidden = true; }
+}
+
+function debrief() {
+  const m = game.mission;
+  const won = m.result === 'complete';
+  const key = 'best.' + m.index;
+  const previous = Number(store.get(key, 0));
+  if (won && m.score > previous) store.set(key, m.score);
+  $('crash-title').textContent = won ? 'Mission complete' : 'Mission failed';
+  $('crash-reason').textContent = won ? m.mission.name + '  /  ' + m.score + ' pts' + (m.score > previous ? '  ·  New best' : '') : m.result;
+  $('debrief').textContent = m.kills + ' destroyed  ·  ' + Math.round(m.time) + ' s  ·  ' + m.hp + '% hull';
+  $('btn-next').hidden = !won || m.index === MISSIONS.length - 1;
+  $('touch').hidden = true;
+  if (won) audio.finish();
 }
 
 function crash() {
@@ -284,7 +347,13 @@ function crash() {
   game.model.group.visible = false;
   audio.crash();
   $('crash-reason').textContent = b.crashReason + '.';
-  setTimeout(() => { if (game.state === 'crashed') $('crash').hidden = false; }, 1400);
+  $('touch').hidden = true;
+  if (game.mission) {
+    game.mission.hp = 0;
+    game.mission.result = b.crashReason;
+    debrief();
+  }
+  setTimeout(() => { if (game.state === 'crashed' && b === game.body) $('crash').hidden = false; }, 1400);
   rings.stop();
 }
 
@@ -297,17 +366,25 @@ let warnTimer = 0;
 function handleActions(body) {
   if (input.take('pause')) {
     if (!$('help').hidden) $('help').hidden = true;
+    else if (!$('settings').hidden) $('settings').hidden = true;
     else setPaused(game.state === 'flying');
   }
-  if (input.take('mute')) { audio.muted = !audio.muted; audio.setMuted(audio.muted); store.set('muted', audio.muted ? '1' : '0'); hud.toast(audio.muted ? 'Sound off' : 'Sound on', '', 1.5); }
-  if (input.take('time')) { sky.setTime(sky.timeIndex + 1); store.set('time', sky.timeIndex); $('opt-time').value = sky.timeIndex; hud.toast(TIMES[sky.timeIndex].name, '', 2); }
-  if (input.take('help')) $('help').hidden = !$('help').hidden;
-  if (game.state === 'crashed') {
-    if (input.take('respawn')) startFlight();
+  if (input.take('mute')) toggleSound();
+  if (input.take('help') && $('settings').hidden && ['flying', 'paused', 'menu'].includes(game.state)) {
+    if (game.state === 'flying') setPaused(true);
+    $('help').hidden = !$('help').hidden;
+  }
+  if (game.state !== 'flying') {
+    if (['crashed', 'debrief'].includes(game.state) && input.take('respawn')) startFlight();
     input.pressed.clear();
     return;
   }
-  if (game.state !== 'flying') { input.pressed.clear(); return; }
+  if (input.take('time') && !game.mission) {
+    sky.setTime(sky.timeIndex + 1);
+    store.set('time', sky.timeIndex);
+    $('opt-time').value = sky.timeIndex;
+    hud.toast(TIMES[sky.timeIndex].name, '', 2);
+  }
   if (input.take('gear')) {
     if (body.spec.fixedGear) hud.toast('This one has fixed gear', '', 1.8);
     else if (body.onGround) hud.toast('Gear stays down on the ground', '', 1.8);
@@ -315,7 +392,7 @@ function handleActions(body) {
   }
   if (input.take('flaps')) { body.flaps = (body.flaps + 1) % 3; audio.click(); }
   if (input.take('camera')) { const v = rig.next(); hud.toast({ chase: 'Chase view', cockpit: 'Cockpit view', flyby: 'Fly-by view' }[v], '', 1.4); }
-  if (input.take('rings')) {
+  if (input.take('rings') && !game.mission) {
     if (rings.active) { rings.stop(); hud.toast('Ring course off', '', 1.8); }
     else { rings.start(body.pos); hud.toast('Ring course', 'The clock starts at the first ring, off the end of the runway at ' + airports[0].name, 5); }
   }
@@ -324,17 +401,31 @@ function handleActions(body) {
 
 function updateFlight(dt) {
   const body = game.body, model = game.model, info = model.info;
-  body.update(dt, input);
+  const m = game.mission;
+  const controls = m ? m.steer(input) : input;
+  body.update(dt, controls);
   if (game.touch) input.showThrottle(body.throttle);
   model.group.position.copy(body.pos);
   model.group.quaternion.copy(body.quat);
-  const rpm = body.spec.type === 'prop' ? 0.25 + body.throttle * 0.75 : body.throttle;
-  animateModel(model, { gear: body.gearPos, throttle: body.throttle, ab: body.ab, rpm, pitch: input.pitch, roll: input.roll, time: game.time, night: sky.nightFactor }, dt);
+  const rpm = body.spec.type === 'prop' ? 0.25 + body.spool * 0.75 : body.spool;
+  animateModel(model, { gear: body.gearPos, throttle: body.spool, ab: body.ab, rpm, pitch: controls.pitch, roll: controls.roll, time: game.time, night: sky.nightFactor }, dt);
 
   if (body.crashed) return crash();
+  if (m) {
+    m.update(dt, input);
+    battlefield.update(dt, game.time, sky.nightFactor, m, model);
+    if (m.hp <= 0) { body.crashReason = m.result; return crash(); }
+    if (m.result) {
+      game.state = 'debrief';
+      debrief();
+      $('crash').hidden = false;
+      return;
+    }
+  }
 
   // vapour off the wingtips under load, contrails up high
-  const vap = THREE.MathUtils.clamp((Math.abs(body.g) - 3.5) / 3, 0, 1) * THREE.MathUtils.clamp(body.ias / 120, 0, 1) + (body.stall > 0.1 ? 0 : THREE.MathUtils.clamp((body.alpha - 0.2) * 4, 0, 0.6) * (body.ias > 70 ? 1 : 0));
+  const compression = Math.max(0, 1 - Math.abs(body.mach - 0.97) / 0.075);
+  const vap = compression * 0.65 + THREE.MathUtils.clamp((Math.abs(body.g) - 3.5) / 3, 0, 1) * THREE.MathUtils.clamp(body.ias / 120, 0, 1) + (body.stall > 0.1 ? 0 : THREE.MathUtils.clamp((body.alpha - 0.2) * 4, 0, 0.6) * (body.ias > 70 ? 1 : 0));
   for (const t of game.trails) {
     _p.copy(t.local).applyQuaternion(body.quat).add(body.pos);
     if (t.kind === 'tip') t.trail.emit(_p, vap);
@@ -373,7 +464,7 @@ function updateFlight(dt) {
     hud.toast(bd < 2200 ? `Stopped at ${best.name}` : 'Stopped. Not exactly an airport, though', 'Throttle up to go again', 5);
   }
   // high-G and afterburner rumble
-  effects.shake = Math.max(effects.shake, body.ab * 0.12 + Math.max(0, Math.abs(body.g) - 5) * 0.06 + body.stall * 0.25);
+  effects.shake = Math.max(effects.shake, body.ab * 0.12 + compression * 0.13 + Math.max(0, Math.abs(body.g) - 5) * 0.06 + body.stall * 0.25);
 
   const r = rings.update(dt, body.pos);
   if (r === 'ring') audio.ring();
@@ -389,12 +480,15 @@ function frame() {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (game.state === 'loading') return;
-  const running = game.state !== 'paused';
   input.update(dt);
   handleActions(game.body);
+  if (game.state === 'menu' && game.combat) return;
+  const running = game.state !== 'paused';
+  input.enabled = game.state === 'flying';
 
   let focus;
   if (game.state === 'menu') {
+    if (!terrain.chunks.size) terrain.update(game.model.group.position, Infinity);
     game.time += dt;
     const g = game.model.group, info = game.model.info;
     animateModel(game.model, { gear: 1, throttle: 0.1, ab: 0, rpm: 0.3, pitch: 0, roll: 0, time: game.time, night: sky.nightFactor }, dt);
@@ -412,7 +506,7 @@ function frame() {
     rig.update(running ? dt : 0, body, game.model.info, input.look, effects.shake, game.state === 'crashed');
     focus = body.pos;
     audio.update({
-      throttle: body.throttle, ab: body.ab, speed: body.speed, rpm: 0.25 + body.throttle * 0.75,
+      throttle: body.spool, ab: body.ab, speed: body.speed, rpm: 0.25 + body.throttle * 0.75,
       external: rig.view !== 'cockpit', paused: game.state !== 'flying',
     });
     if (game.state === 'flying' && hud.warning) { warnTimer -= dt; if (warnTimer <= 0) { audio.warn(); warnTimer = 0.55; } }
@@ -420,7 +514,8 @@ function frame() {
 
   if (running) {
     sky.update(dt, focus);
-    traffic.update(dt, game.time, sky.nightFactor);
+    for (const f of traffic.flyers) f.model.group.visible = !game.mission;
+    if (!game.mission) traffic.update(dt, game.time, sky.nightFactor);
     effects.update(dt, camera.position);
     clouds.update(dt, camera.position);
     scenery.update(sky.nightFactor);
@@ -443,7 +538,8 @@ function frame() {
 
   if (game.state === 'menu') hud.draw(dt, null);
   else {
-    hud.draw(dt, game.state === 'crashed' ? null : {
+    hud.draw(running ? dt : 0, ['crashed','debrief'].includes(game.state) ? null : {
+      mission: game.mission,
       body: game.body, camera, view: rig.view, traffic: traffic.flyers, rings, ringTarget: rings.target, touch: game.touch,
     });
   }

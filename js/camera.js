@@ -17,6 +17,7 @@ export class CameraRig {
     this.flybyTimer = 0;
     this.baseFov = 62;
     this.shakeT = 0;
+    this.heightFactor = 1;
   }
 
   next() {
@@ -26,7 +27,10 @@ export class CameraRig {
     return this.view;
   }
 
-  snap(body) { this.q.copy(body.quat); }
+  snap(body) {
+    this.q.copy(body.quat);
+    this.heightFactor = body.onGround ? 0.8 : 1.55;
+  }
 
   update(dt, body, info, look, shake, crashed) {
     const cam = this.camera;
@@ -57,12 +61,14 @@ export class CameraRig {
       fov = THREE.MathUtils.clamp((Math.atan((info.radius * 2.2) / Math.max(d, 1)) * 2 * 180) / Math.PI, 13, 55);
     } else {
       // chase: the rig lags the aircraft's attitude so manoeuvres read on screen
-      const lag = 1 - Math.exp(-dt * (crashed ? 0.6 : 3.2));
+      const lag = 1 - Math.exp(-dt * (crashed ? 0.6 : 5.2));
       this.q.slerp(body.quat, lag);
       _e.set(look.pitch - 0.02, look.yaw, 0, 'YXZ');
       _q.copy(this.q).multiply(new THREE.Quaternion().setFromEuler(_e));
       const dist = info.camDist * look.zoom * (crashed ? 2.2 : 1);
-      _o.set(0, info.camHeight * 0.62 * look.zoom, dist).applyQuaternion(_q);
+      const lift = THREE.MathUtils.smoothstep(body.agl, 1, 24);
+      this.heightFactor += (0.8 + lift * 0.75 - this.heightFactor) * (1 - Math.exp(-dt * 3));
+      _o.set(0, info.camHeight * this.heightFactor * look.zoom, dist).applyQuaternion(_q);
       cam.position.copy(body.pos).add(_o);
       cam.quaternion.copy(_q);
       // gentle downward tilt keeps the aircraft below the horizon line

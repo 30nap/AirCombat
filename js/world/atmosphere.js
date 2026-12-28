@@ -137,9 +137,9 @@ const c = (r, g, b) => new THREE.Color(r, g, b);
 export const TIMES = [
   {
     id: 'morning', name: 'Morning',
-    sunElev: 14, sunAz: 105, moon: false,
-    zenith: c(0.10, 0.24, 0.52), horizon: c(0.62, 0.66, 0.70), glow: c(1.0, 0.62, 0.30),
-    light: c(1.0, 0.86, 0.68), lightI: 2.6, ambient: c(0.42, 0.50, 0.62), env: 0.85,
+    sunElev: 15, sunAz: 151, moon: false,
+    zenith: c(0.045, 0.175, 0.43), horizon: c(0.4, 0.52, 0.64), glow: c(1.0, 0.62, 0.30),
+    light: c(1.0, 0.78, 0.52), lightI: 3.3, ambient: c(0.42, 0.50, 0.62), env: 0.85,
     exposure: 0.92, fog: 0.000042, stars: 0, disc: c(40, 30, 18),
   },
   {
@@ -265,12 +265,14 @@ export class Sky {
   }
 
   setTime(index, instant = false) {
+    if (this.cur && this.timeIndex === index && this.blend === 1) return;
     this.timeIndex = (index + TIMES.length) % TIMES.length;
     this.target = TIMES[this.timeIndex];
     if (instant || !this.cur) {
       this.cur = this._clone(this.target);
       this._apply();
-      this._updateEnv();
+      // The mission menu is static. Delay GPU environment capture until a 3D view is visible.
+      this.needsEnv = true;
       this.blend = 1;
     } else {
       this.from = this._clone(this.cur);
@@ -315,6 +317,7 @@ export class Sky {
   }
 
   update(dt, focus) {
+    if (this.needsEnv) { this._updateEnv(); this.needsEnv = false; }
     atmo.uTime.value += dt;
     if (this.blend < 1) {
       this.blend = Math.min(1, this.blend + dt / 2.5);

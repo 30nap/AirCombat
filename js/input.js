@@ -12,7 +12,7 @@ export class Input {
     this.invertY = false;
 
     const actionKeys = {
-      KeyG: 'gear', KeyF: 'flaps', KeyC: 'camera', KeyN: 'time', KeyR: 'rings', KeyM: 'mute', KeyH: 'help',
+      KeyK: 'missile', KeyL: 'flare', Tab: 'cycle', KeyG: 'gear', KeyF: 'flaps', KeyC: 'camera', KeyN: 'time', KeyR: 'rings', KeyM: 'mute', KeyH: 'help',
       Enter: 'respawn', Escape: 'pause', KeyP: 'pause', Backspace: 'reset',
     };
     window.addEventListener('keydown', (e) => {
@@ -77,12 +77,13 @@ export class Input {
       const act = b.dataset.act;
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (act === 'brake') this.touch.brake = true;
+        if (act === 'gun' || act === 'track') this.touch[act] = true;
+        else if (act === 'brake') this.touch.brake = true;
         else if (act === 'yawL') this.touch.yaw = -1;
         else if (act === 'yawR') this.touch.yaw = 1;
         else this.pressed.add(act);
       });
-      const up = () => { if (act === 'brake') this.touch.brake = false; if (act === 'yawL' || act === 'yawR') this.touch.yaw = 0; };
+      const up = () => { this.touch[act] = false; if (act === 'brake') this.touch.brake = false; if (act === 'yawL' || act === 'yawR') this.touch.yaw = 0; };
       b.addEventListener('pointerup', up);
       b.addEventListener('pointercancel', up);
       b.addEventListener('pointerleave', up);
@@ -108,6 +109,8 @@ export class Input {
     let throttleSet = null;
     let analog = false;
 
+    this.gun = k.has('KeyJ') || this.touch.gun;
+    this.track = k.has('KeyT') || this.touch.track;
     const pad = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g && g.connected) : null;
     if (pad) {
       const dz = (v) => (Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88);
@@ -117,6 +120,9 @@ export class Input {
       if (b(7) || b(6)) thr = b(7) - b(6);
       if (b(1)) brake = true;
       const edge = (i, act) => { const d = b(i) > 0.5; if (d && !this['_pb' + i]) this.pressed.add(act); this['_pb' + i] = d; };
+      this.gun ||= b(5) > 0.5;
+      this.track ||= b(4) > 0.5;
+      edge(12, 'cycle'); edge(14, 'flare'); edge(15, 'missile');
       edge(0, 'gear'); edge(2, 'flaps'); edge(3, 'camera'); edge(9, 'pause');
     }
     if (this.touch.active) { tr = this.touch.x; tp = this.touch.y; analog = true; }
