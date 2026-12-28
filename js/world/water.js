@@ -50,7 +50,7 @@ export class Water {
           vec3 col = mix(body, refl, fres);
           // sun / moon glitter
           vec3 H = normalize(uLightDir + V);
-          float spec = pow(max(dot(N, H), 0.0), 520.0) * 26.0 + pow(max(dot(N, H), 0.0), 60.0) * 0.14;
+          float spec = pow(max(dot(N, H), 0.0), 520.0) * 11.0 + pow(max(dot(N, H), 0.0), 60.0) * 0.14;
           col += uLightCol * spec * smoothstep(0.0, 0.08, uLightDir.y);
           // whitecaps on the open sea
           float cap = smoothstep(0.80, 0.95, texture2D(uNoiseTex, p / 140.0 + vec2(t * 0.01, 0.0)).g * 0.7 + texture2D(uNoiseTex, p / 31.0 - vec2(0.0, t * 0.02)).r * 0.4);

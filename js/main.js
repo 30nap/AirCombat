@@ -524,7 +524,7 @@ function frame() {
   water.update(camera.position);
   sky.dome.position.copy(camera.position);
   renderer.toneMappingExposure = sky.exposure;
-  if (bloom) bloom.strength = 0.3 + sky.nightFactor * 0.35;
+  if (bloom) bloom.strength = 0.095 + sky.nightFactor * 0.35;
 
   const fog = $('cloudfog');
   const dens = clouds.density;
