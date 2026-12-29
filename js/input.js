@@ -7,7 +7,7 @@ export class Input {
     this.brake = false;
     this.pressed = new Set(); // one-shot actions consumed by the game each frame
     this.look = { yaw: 0, pitch: 0, zoom: 1, dragging: false };
-    this.touch = { active: false, x: 0, y: 0, throttle: null, brake: false, yaw: 0 };
+    this.touch = { active: false, x: 0, y: 0, throttle: null, brake: false, yawL: false, yawR: false };
     this.enabled = false;
     this.invertY = false;
 
@@ -22,7 +22,7 @@ export class Input {
       if (this.enabled && (e.code.startsWith('Arrow') || e.code === 'Space' || e.code === 'Tab')) e.preventDefault();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => this.releaseAll());
 
     let lx = 0, ly = 0;
     dom.addEventListener('pointerdown', (e) => {
@@ -57,37 +57,61 @@ export class Input {
       this.touch.x = x; this.touch.y = y; this.touch.active = true;
       knob.style.transform = `translate(${x * 38}%, ${y * 38}%)`;
     };
-    stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); setStick(e); });
-    stick.addEventListener('pointermove', (e) => { if (this.touch.active) setStick(e); });
-    const rel = () => { this.touch.active = false; this.touch.x = this.touch.y = 0; knob.style.transform = ''; };
-    stick.addEventListener('pointerup', rel);
-    stick.addEventListener('pointercancel', rel);
+    // Each control owns its pointer, even if a thumb drifts beyond the button.
+    const releases = new Set();
+    const bind = (el, down, up, move) => {
+      let owner = null;
+      const release = () => {
+        owner = null;
+        el.classList.remove('held');
+        up();
+      };
+      releases.add(release);
+      el.addEventListener('pointerdown', e => {
+        if (owner !== null || !this.enabled) return;
+        e.preventDefault();
+        owner = e.pointerId;
+        el.setPointerCapture(owner);
+        el.classList.add('held');
+        down(e);
+      });
+      if (move) el.addEventListener('pointermove', e => { if (owner === e.pointerId) move(e); });
+      for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        el.addEventListener(event, e => { if (owner === e.pointerId) release(); });
+      }
+    };
+    bind(stick, setStick, () => {
+      this.touch.active = false;
+      this.touch.x = this.touch.y = 0;
+      knob.style.transform = '';
+    }, setStick);
     const setThr = (e) => {
       const r = thr.getBoundingClientRect();
       const v = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
       this.touch.throttle = v;
       thrFill.style.height = `${v * 100}%`;
     };
-    let thrDown = false;
-    thr.addEventListener('pointerdown', (e) => { thrDown = true; thr.setPointerCapture(e.pointerId); setThr(e); });
-    thr.addEventListener('pointermove', (e) => { if (thrDown) setThr(e); });
-    thr.addEventListener('pointerup', () => { thrDown = false; });
+    bind(thr, setThr, () => {}, setThr);
     this._thrFill = thrFill;
-    for (const b of root.querySelectorAll('[data-act]')) {
-      const act = b.dataset.act;
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        if (act === 'gun' || act === 'track') this.touch[act] = true;
-        else if (act === 'brake') this.touch.brake = true;
-        else if (act === 'yawL') this.touch.yaw = -1;
-        else if (act === 'yawR') this.touch.yaw = 1;
+    for (const button of root.querySelectorAll('[data-act]')) {
+      const act = button.dataset.act;
+      const held = ['gun', 'track', 'brake', 'yawL', 'yawR'].includes(act);
+      bind(button, () => {
+        if (held) this.touch[act] = true;
         else this.pressed.add(act);
-      });
-      const up = () => { this.touch[act] = false; if (act === 'brake') this.touch.brake = false; if (act === 'yawL' || act === 'yawR') this.touch.yaw = 0; };
-      b.addEventListener('pointerup', up);
-      b.addEventListener('pointercancel', up);
-      b.addEventListener('pointerleave', up);
+      }, () => { if (held) this.touch[act] = false; });
     }
+    this.releaseTouch = () => { for (const release of releases) release(); };
+  }
+
+  releaseAll() {
+    this.releaseTouch?.();
+    this.touch.throttle = null;
+    this.keys.clear();
+    this.pressed.clear();
+    this.look.dragging = false;
+    this.pitch = this.roll = this.yaw = 0;
+    this.brake = this.gun = this.track = false;
   }
 
   showThrottle(v) { if (this._thrFill) this._thrFill.style.height = `${v * 100}%`; }
@@ -126,7 +150,7 @@ export class Input {
       edge(0, 'gear'); edge(2, 'flaps'); edge(3, 'camera'); edge(9, 'pause');
     }
     if (this.touch.active) { tr = this.touch.x; tp = this.touch.y; analog = true; }
-    if (this.touch.yaw) ty = this.touch.yaw;
+    if (this.touch.yawL || this.touch.yawR) ty = Number(this.touch.yawR) - Number(this.touch.yawL);
     if (this.touch.brake) brake = true;
     if (this.touch.throttle !== null) { throttleSet = this.touch.throttle; this.touch.throttle = null; }
 

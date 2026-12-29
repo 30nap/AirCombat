@@ -55,7 +55,7 @@ export class Hud {
 
     if (st.view !== 'flyby') {
       if (!st.mission || w > 620) this._heading(ctx, w, s, font, b.heading, st);
-      if (!st.mission || w > 620) this._tapes(ctx, w, h, s, font, b);
+      if ((!st.mission || w > 620) && !(st.touch && st.mission && h <= 560)) this._tapes(ctx, w, h, s, font, b);
       if (st.view === 'cockpit') this._ladder(ctx, w, h, s, font, st);
       this._markers(ctx, w, h, s, st);
       if (!st.mission) this._labels(ctx, s, font, st);

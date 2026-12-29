@@ -4,6 +4,12 @@ Fly the VF-16 Kestrel in three single-player combat missions or choose any of si
 free flight along a procedural coastline. The game runs in a WebGL 2 browser. Three.js, menu art
 and fonts are local. Aircraft, flight scenery and sounds are generated in code.
 
+## Android
+
+The [Android project](android/README.md) packages the game for offline use in landscape mode.
+It supports Android 8.0 or later with WebGL 2 and a current Android System WebView. Hold
+**Track** with one thumb and use **Gun**, **Missile** or **Flare** with the other.
+
 ## First sortie
 
 Select **Coastal Watch** and launch. Hold **T** to steer toward the selected fighter. When its
