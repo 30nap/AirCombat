@@ -250,3 +250,98 @@ button.primary:hover { background: #db390b; }
   #touch.combat .tbtns.weapons { width: 175px; right: 10px; }
   #touch.combat button { padding: 9px 7px; }
 }
+
+/* With both thumbs on the screen, keep the reticle and horizon clear. */
+body:not(.touch-ui) #touch-guide, body:not(.touch-ui) #key-guide summary { display: none; }
+#key-guide summary { margin-top: 16px; color: var(--sky); }
+.touch-ui #touch button { -webkit-tap-highlight-color: transparent; touch-action: none; }
+.touch-ui #touch button.held { color: #101c28; background: #ffd064; border-color: white; }
+.touch-ui .stick-knob { box-shadow: 0 2px 6px #0005; }
+.touch-ui .stick.held { border-color: var(--amber); }
+.touch-ui #hangar { touch-action: pan-x pan-y; }
+.touch-ui .thr { overflow: hidden; }
+.touch-ui .thr-fill { position: absolute; bottom: 0; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .touch-ui #menu { --pad: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .touch-ui .masthead { display: flex; height: 46px; }
+  .touch-ui .masthead nav { position: static; transform: none; height: 100%; gap: 18px; }
+  .touch-ui .masthead h1 { font-size: clamp(16px,2.4vw,21px); }
+  .touch-ui .tools { gap: 0; }
+  .touch-ui .tools button { padding: 0 11px; }
+  .touch-ui .tools span { display: none; }
+  .touch-ui #operations {
+    padding-bottom: 4vh;
+    background: linear-gradient(0deg,#061522e8,transparent 33%),linear-gradient(90deg,#f6f1e9ab,#f8f6f100 43%),
+      url(../assets/kestrel.webp) center top / 100% 100% no-repeat,#132734;
+    color: var(--navy);
+  }
+  .touch-ui #briefing { padding: 1.8vh 0; max-width: 37vw; text-shadow: none; }
+  .touch-ui #briefing h2 { font-size: min(9vh,5vw); margin: .22em 0; width: auto; }
+  .touch-ui .eyebrow { font-size: clamp(9px,1.3vw,12px); gap: 8px; }
+  .touch-ui .eyebrow::before { width: 22px; }
+  .touch-ui #mission-brief { font-size: clamp(12px,3.3vh,16px); line-height: 1.25; max-width: 35vw; }
+  .touch-ui #btn-launch { margin-top: 2vh; width: auto; min-height: 38px; height: 10vh; font-size: clamp(12px, 1.6vw, 15px); }
+  .touch-ui #missions-list button { height: min(23vh,108px); padding: 10px 12px; }
+  .touch-ui #missions-list button::before { background-size: 100% 302%; }
+  .touch-ui #missions-list strong { font-size: clamp(14px,2.2vw,20px); }
+  .touch-ui .number { padding: 3px 14px 4px 10px; font-size: 12px; }
+  .touch-ui .level { margin-top: 3px; font-size: 9px; }
+  .touch-ui .rail-title { font-size: 10px; margin-bottom: 1.5vh; }
+  .touch-ui .modal-card { padding: 15px 20px; max-height: 89vh; }
+  .touch-ui .modal-card h2 { font-size: 24px; }
+  .touch-ui .modal-actions { margin-top: 10px; gap: 6px; }
+  .touch-ui .modal-actions button { padding-block: 9px; }
+  .touch-ui .sheet-modal.clear { padding-bottom: 5vh; }
+  .touch-ui #hangar { padding: 8px var(--pad); gap: 6px; }
+  .touch-ui #sheet { padding: 8px 12px; }
+  .touch-ui #sheet h2 { font-size: 21px; }
+  .touch-ui #sheet-blurb { font-size: 13px; max-width: none; }
+  .touch-ui #depart { flex-wrap: nowrap; padding: 7px; }
+  .touch-ui #depart select { font-size: 13px; }
+  .touch-ui #btn-fly { flex: 0 0 110px; font-size: 15px; padding: 9px; }
+
+  .touch-ui .strip .name { font-size: 17px; }
+  .touch-ui .strip .role { display: none; }
+  .touch-ui .strip .body { display: flex; align-items: center; }
+}
+@media (orientation: landscape) {
+  .touch-ui #touch {
+    --edge: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --bottom: max(14px, env(safe-area-inset-bottom));
+    --stick: clamp(94px,30vh,140px);
+    --key: clamp(41px,11vh,50px);
+  }
+  .touch-ui #touch button { min-height: var(--key); padding: 6px 10px; background: #0a1e31b8; font-size: 13px; }
+  .touch-ui #touch button.held { background: var(--amber); }
+  .touch-ui .stick { left: var(--edge); bottom: var(--bottom); width: var(--stick); height: var(--stick); }
+  .touch-ui .stick-knob { height: 42%; width: 42%; }
+  .touch-ui .thr { right: var(--edge); bottom: var(--bottom); width: 42px; height: calc(var(--key) * 3); }
+  .touch-ui .tbtns.left { left: var(--edge); bottom: calc(var(--bottom) + var(--stick) + 10px); }
+  .touch-ui .tbtns.right { bottom: var(--bottom); right: calc(var(--edge) + 52px); width: 140px; }
+  .touch-ui .combat .tbtns.right { left: 50%; transform: translateX(-50%); right: auto; width: auto; flex-wrap: nowrap; }
+  .touch-ui .combat .tbtns.weapons {
+    display: grid;
+    grid-template-columns: repeat(2, clamp(59px,8vw,78px));
+    bottom: var(--bottom); right: calc(var(--edge) + 53px); width: auto;
+  }
+  .touch-ui #touch [data-act="track"] {
+    position: fixed; left: var(--edge); bottom: calc(var(--bottom) + var(--stick) + 10px);
+    width: var(--stick); color: #a7ffe7; border-color: #85ffcb; background: #082c32cf;
+  }
+  .touch-ui #touch [data-act="track"].held { color: #051d25; background: #77f7cb; }
+  .touch-ui .combat .tbtns.left {
+    bottom: var(--bottom); left: calc(var(--edge) + var(--stick) + 9px);
+    display: grid; width: 52px;
+  }
+  .touch-ui #touch.combat .tbtns.left button { padding: 4px 2px; font-size: 11px; }
+  .touch-ui #touch [data-act="missile"] { background: #dc4716ed; grid-area: 2/2; }
+  .touch-ui #touch [data-act="gun"] { grid-area: 2/1; }
+  .touch-ui #touch [data-act="flare"] { color: #ffd089; }
+  .touch-ui #touch [data-act="flare"].held { color: var(--ink); }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .touch-ui .rail-title, .touch-ui #sheet-blurb { display: none; }
+  .touch-ui #missions-list button { padding-bottom: 6px; }
+  .touch-ui .modal-actions { grid-template-columns: 1fr 1fr; }
+  .touch-ui #btn-help-close { grid-column: 1/-1; }
+}

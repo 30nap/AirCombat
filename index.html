@@ -113,6 +113,12 @@
   <div id="help" class="sheet-modal" hidden>
     <div class="modal-card wide">
       <h2>Controls</h2>
+      <section id="touch-guide">
+        <p><strong>Flight</strong> · Drag the left stick down to climb, up to dive and sideways to roll. Slide the throttle on the right. Use the rudder to steer on the runway.</p>
+        <p><strong>Combat</strong> · Hold Track with your left thumb to pursue. Tap Target to switch. When the bracket turns green, tap Missile. Hold Gun for short bursts at close range.</p>
+        <p><strong>Defense</strong> · Tap Flare when an incoming missile is within 1.9 km. Bank hard to evade.</p>
+      </section>
+      <details id="key-guide" open><summary>Keyboard and gamepad</summary>
       <div class="keys">
         <dl>
           <dt><kbd>S</kbd> <kbd>W</kbd> or <kbd>↓</kbd> <kbd>↑</kbd></dt><dd>Pull up, push down</dd>
@@ -146,6 +152,7 @@
       </div>
       <p class="hint">Gamepad bumpers track and fire the cannon. D-pad up cycles targets, right fires a missile and left drops flares.</p>
       <p class="hint">For takeoff, use full throttle, hold the runway heading, ease the nose up once the speed tape passes the stall speed. The left stick flies and triggers set the throttle.</p>
+      </details>
       <div class="modal-actions"><button class="primary" id="btn-help-close" type="button">Close</button></div>
     </div>
   </div>
@@ -188,6 +195,13 @@
   </div>
 
   <div id="fatal" hidden></div>
+  <script>
+    if (location.search.includes('android=1') &&
+        (!HTMLScriptElement.supports || !HTMLScriptElement.supports('importmap') || !CanvasRenderingContext2D.prototype.roundRect)) {
+      document.getElementById('fatal').hidden = false;
+      document.getElementById('fatal').textContent = 'Update Android System WebView or Chrome to play Open Skies.';
+    }
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

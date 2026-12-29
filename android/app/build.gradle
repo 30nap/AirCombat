@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.thirtynap.openskies'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        applicationId 'com.thirtynap.openskies'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/game')
+}
+
+// Keep a single source of truth for web and Android. Never package the whole checkout.
+def gameAssets = tasks.register('gameAssets', Sync) {
+    from(rootProject.file('..')) {
+        include 'index.html', 'css/**', 'js/**', 'assets/**', 'vendor/three/**'
+    }
+    into layout.buildDirectory.dir('generated/game')
+}
+tasks.named('preBuild').configure { dependsOn gameAssets }

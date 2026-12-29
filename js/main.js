@@ -35,7 +35,8 @@ const QUALITY = {
   high: { pixelRatio: 2, terrainSegments: 48, lodK: 2.2, treeLevels: 2, cloudCount: 260, bloom: true, shadows: true, msaa: 4 },
 };
 const params = new URLSearchParams(location.search);
-const qualityName = QUALITY[params.get('q')] ? params.get('q') : QUALITY[store.get('quality')] ? store.get('quality') : 'medium';
+const android = params.get('android') === '1';
+const qualityName = QUALITY[params.get('q')] ? params.get('q') : QUALITY[store.get('quality')] ? store.get('quality') : android ? 'low' : 'medium';
 const Q = QUALITY[qualityName];
 
 const game = {
@@ -67,6 +68,7 @@ async function boot() {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   } catch (e) {
+    if (android) return fatal('WebGL 2 is unavailable. Update Android System WebView or Chrome and reopen Open Skies.');
     return fatal('This browser could not start WebGL 2.\nTry a current version of Chrome, Edge, Firefox or Safari with hardware acceleration on.');
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pixelRatio));
@@ -97,10 +99,11 @@ async function boot() {
   rings = new RingCourse(scene);
 
   await progress(0.85, 'Rolling aircraft out');
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q.msaa });
+  const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: Q.msaa });
   composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  if (Q.bloom) {
+  if (Q.bloom && hdr) {
     bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.32, 0.7, 1.0);
     composer.addPass(bloom);
   }
@@ -111,7 +114,26 @@ async function boot() {
   rig = new CameraRig(camera);
   audio = new GameAudio();
   audio.muted = store.get('muted', '0') === '1';
-  if (matchMedia('(pointer: coarse)').matches) { input.bindTouch($('touch')); game.touch = true; }
+  if (android || matchMedia('(pointer: coarse)').matches) { input.bindTouch($('touch')); game.touch = true; }
+
+  document.body.classList.toggle('touch-ui', !!game.touch);
+  $('key-guide').open = !game.touch;
+  if (android) {
+    window.openSkiesBack = () => {
+      if (!$('help').hidden) $('help').hidden = true;
+      else if (!$('settings').hidden) $('settings').hidden = true;
+      else if (game.state === 'flying') setPaused(true);
+      else if (game.state === 'paused') setPaused(false);
+      else if (game.state === 'crashed' || game.state === 'debrief') showMenu();
+      else return false;
+      return true;
+    };
+    window.addEventListener('open-skies-pause', () => {
+      setPaused(true);
+      input.releaseAll();
+      audio.ctx?.suspend();
+    });
+  }
 
   battlefield = new Battlefield(scene, effects, audio);
   refreshBriefing = setupOperations(game, store, startFlight, toggleSound, () => audio.click());
@@ -241,6 +263,7 @@ function parkModel() {
 }
 
 function showMenu() {
+  input.releaseAll();
   game.state = 'menu';
   battlefield.clear();
   if (game.mission) {
@@ -302,7 +325,7 @@ function startFlight() {
   $('menu').hidden = true; $('crash').hidden = true; $('pause').hidden = true; $('help').hidden = true;
   $('touch').hidden = !game.touch;
   input.enabled = true;
-  input.pressed.clear();
+  input.releaseAll();
   input.look.yaw = 0; input.look.pitch = 0; input.look.zoom = 1;
   input.pitch = input.roll = input.yaw = 0;
   rig.view = 'chase';
@@ -321,8 +344,18 @@ function startFlight() {
 }
 
 function setPaused(p) {
-  if (p && game.state === 'flying') { game.state = 'paused'; $('pause').hidden = false; }
-  else if (!p && game.state === 'paused') { game.state = 'flying'; $('pause').hidden = true; $('help').hidden = true; }
+  if (p && game.state === 'flying') {
+    input.releaseAll();
+    game.state = 'paused';
+    $('pause').hidden = false;
+    $('touch').hidden = true;
+  } else if (!p && game.state === 'paused') {
+    audio.ctx?.resume();
+    game.state = 'flying';
+    $('touch').hidden = !game.touch;
+    $('pause').hidden = true;
+    $('help').hidden = true;
+  }
 }
 
 function debrief() {

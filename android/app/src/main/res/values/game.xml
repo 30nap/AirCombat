@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Open Skies</string>
+    <string name="webview_error">Open Skies needs WebGL 2 and a current Android System WebView. Update WebView or Chrome, then reopen the game.</string>
+    <color name="ink">#07131d</color>
+    <style name="GameTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

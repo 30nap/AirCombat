@@ -117,11 +117,11 @@ export function drawCombat(hud, st) {
     center('T   PURSUIT     /     TAB   TARGET     /     J   GUN     /     K   MISSILE     /     L   FLARES', H - 38, white, 14);
   } else {
     label('THR  ' + Math.round(b.throttle*100) + '%', pad, ly+81, 15);
-    if (portrait) label(Math.round(b.ias*1.944) + ' KT    ' + Math.round(b.agl*3.281) + ' FT AGL', pad, ly+103, 15);
+    if (portrait || h <= 560) label(Math.round(b.ias*1.944) + ' KT    ' + Math.round(b.agl*3.281) + ' FT AGL', pad, ly+103, 15);
   }
   if (m.assisting && !compact) center('PURSUIT', H * 0.79, green, 14);
   const incoming = m.incoming;
-  const top = portrait ? H*0.2 : Math.max(106, H*0.17);
+  const top = portrait ? H*0.2 : Math.max(91, H*0.17);
   if (incoming) {
     const d = incoming.pos.distanceTo(b.pos);
     center('MISSILE  ' + km(d) + (d < 1900 ? (touch ? '   FLARE' : '   FLARE [L]') : '   INBOUND'), top, red, 19);
